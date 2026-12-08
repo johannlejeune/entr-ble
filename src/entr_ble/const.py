@@ -142,6 +142,8 @@ MODE_AUTO = 0
 
 # DEVICE_STATUS bitfield.
 STATUS_BIT_AUTO_LOCK_OFF = 0x02
+# Unused, kept for backward compatibility: this bit is part of the volume level
+# (STATUS_VOLUME_MASK) and is also set at the low level; compare with VOLUME_MUTED.
 STATUS_BIT_MUTED = 0x04
 STATUS_BIT_UNLOCKED = 0x08
 STATUS_BIT_DOOR_OPEN = 0x10

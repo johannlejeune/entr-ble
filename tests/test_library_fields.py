@@ -23,6 +23,16 @@ class FieldTests(unittest.TestCase):
         self.assertEqual(decode_status(0x40, 100, None)["battery_state"], "high")
         self.assertEqual(decode_status(0, 0, None)["battery_percentage"], 0)
 
+    def test_only_the_muted_volume_counts_as_muted(self):
+        for status, muted in (
+            (0x00, False),
+            (0x01, False),
+            (0x04, False),
+            (0x05, True),
+        ):
+            with self.subTest(status=status):
+                self.assertEqual(decode_status(status, None, None)["muted"], muted)
+
     def test_malformed_user_batches_and_audit_records_are_rejected(self):
         for payload in (b"", bytes([27, 1, 1]), bytes([27, 0, 1]) + bytes(18)):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
