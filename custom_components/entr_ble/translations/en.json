@@ -124,6 +124,9 @@
     "binary_sensor": {
       "auto_lock": {
         "name": "Auto-lock"
+      },
+      "passcode_required": {
+        "name": "Code required"
       }
     },
     "button": {
@@ -135,6 +138,17 @@
       },
       "sync": {
         "name": "Sync"
+      }
+    },
+    "sensor": {
+      "volume": {
+        "name": "Volume",
+        "state": {
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low",
+          "muted": "Muted"
+        }
       }
     }
   }

@@ -43,7 +43,14 @@ bluetooth.__dict__.update(
 components.__dict__["bluetooth"] = bluetooth
 sys.modules[bluetooth.__name__] = bluetooth
 
-from custom_components.entr_ble import api, config_flow, connection, provisioning
+from custom_components.entr_ble import (
+    api,
+    binary_sensor,
+    config_flow,
+    connection,
+    provisioning,
+    sensor,
+)
 from custom_components.entr_ble.binary_sensor import EntrStatusBinarySensor, _door_open
 from custom_components.entr_ble.button import EntrCommandButton
 from custom_components.entr_ble.const import (
@@ -53,7 +60,7 @@ from custom_components.entr_ble.const import (
     CONF_SCAN_INTERVAL,
 )
 from custom_components.entr_ble.lock import EntrLock
-from custom_components.entr_ble.sensor import EntrBattery
+from custom_components.entr_ble.sensor import EntrStatusSensor
 
 
 class FakeClient:
@@ -445,31 +452,40 @@ class HacsTests(unittest.IsolatedAsyncioTestCase):
             result = await flow.async_step_user_key({"key_code": "654321"})
         self.assertEqual(result.get("data"), data)
 
-    async def test_battery_restores_last_value_without_polling(self):
+    async def test_status_sensors_keep_last_value_without_polling(self):
         device = SimpleNamespace(
             status=None, available=True, add_listener=lambda _listener: lambda: None
         )
         entry = SimpleNamespace(data={CONF_ADDRESS: "AA:BB"}, runtime_data=device)
-        sensor = EntrBattery(entry)
+        entities = []
+        await sensor.async_setup_entry(None, entry, entities.extend)
+        battery, volume = cast(list[EntrStatusSensor], entities)
         with (
             patch.object(RestoreSensor, "async_added_to_hass", AsyncMock()),
             patch.object(
-                sensor,
+                battery,
                 "async_get_last_sensor_data",
                 AsyncMock(return_value=SimpleNamespace(native_value=64)),
             ),
-            patch.object(sensor, "async_on_remove"),
-            patch.object(sensor, "async_write_ha_state"),
+            patch.object(battery, "async_on_remove"),
+            patch.object(battery, "async_write_ha_state"),
         ):
-            await sensor.async_added_to_hass()
-            self.assertEqual(sensor.native_value, 64)
+            await battery.async_added_to_hass()
+            self.assertEqual(battery.native_value, 64)
             device.status = {"battery_percentage": None}
-            sensor._update_state()
-            self.assertEqual(sensor.native_value, 64)
+            battery._update_state()
+            self.assertEqual(battery.native_value, 64)
             device.status = {"battery_percentage": 73}
-            sensor._update_state()
-            self.assertEqual(sensor.native_value, 73)
-        self.assertFalse(sensor.should_poll)
+            battery._update_state()
+            self.assertEqual(battery.native_value, 73)
+        self.assertFalse(battery.should_poll)
+        with patch.object(volume, "async_write_ha_state"):
+            device.status = decode_status(0x04, 50, None)
+            volume._update_state()
+            self.assertEqual(volume.native_value, "low")
+            device.status = {"volume": "unknown (2)"}
+            volume._update_state()
+            self.assertEqual(volume.native_value, "low")
 
     async def test_lock_action_reads_back_state_and_keeps_session_battery(self):
         FakeClient.instances.clear()
@@ -740,6 +756,16 @@ class HacsTests(unittest.IsolatedAsyncioTestCase):
             door._update_state()
             self.assertTrue(door.is_on)
         self.assertEqual(door.unique_id, "AA:BB_door")
+        entities = []
+        await binary_sensor.async_setup_entry(None, entry, entities.extend)
+        passcode = entities[-1]
+        with patch.object(passcode, "async_write_ha_state"):
+            device.status = decode_status(0, 50, 0)
+            passcode._update_state()
+            self.assertTrue(passcode.is_on)
+            device.status = decode_status(0, 50, None)
+            passcode._update_state()
+            self.assertTrue(passcode.is_on)
 
     async def test_options_flow_defaults_and_stores_scan_interval(self):
         flow = config_flow.EntrConfigFlow.async_get_options_flow(
