@@ -49,6 +49,7 @@ from custom_components.entr_ble import (
     binary_sensor,
     config_flow,
     connection,
+    diagnostics,
     provisioning,
     sensor,
 )
@@ -617,6 +618,36 @@ class HacsTests(unittest.IsolatedAsyncioTestCase):
             ),
             ("ENTR EURO", "HAEU0000026085", "B1", "H1"),
         )
+
+    async def test_diagnostics_redact_secrets_and_identifiers(self):
+        device = SimpleNamespace(
+            available=True,
+            last_update_success=True,
+            locked=False,
+            status={"volume": "muted", "raw": "1f0f1b01"},
+        )
+        entry = SimpleNamespace(
+            data={
+                **CREDENTIALS,
+                CONF_DETAILS: {
+                    "lock_sn": {
+                        "serial": "HAEU1",
+                        "firmware": "ENTR_EURO",
+                        "raw": "49",
+                    },
+                    "device_info": {"device_id": "00", "code_version": "B1"},
+                },
+            },
+            options={},
+            runtime_data=device,
+        )
+        result = await diagnostics.async_get_config_entry_diagnostics(None, entry)
+        dumped = json.dumps(result)
+        for secret in ("AA:BB", "11" * 16, "22" * 32, "33" * 16, "aa" * 16, "HAEU1"):
+            self.assertNotIn(secret, dumped)
+        self.assertEqual(result["details"]["lock_sn"]["firmware"], "ENTR_EURO")
+        self.assertEqual(result["details"]["device_info"]["code_version"], "B1")
+        self.assertEqual(result["status"]["raw"], "1f0f1b01")
 
     async def test_out_of_range_lock_keeps_values_and_refreshes_when_seen(self):
         device = fake_device()
