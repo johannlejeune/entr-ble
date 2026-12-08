@@ -36,6 +36,7 @@ bluetooth.__dict__.update(
         "async_discovered_service_info": Mock(return_value=[]),
         "async_register_callback": Mock(return_value=Mock()),
         "async_track_unavailable": Mock(return_value=Mock()),
+        "async_last_service_info": Mock(return_value=None),
         "BluetoothCallbackMatcher": dict,
         "BluetoothScanningMode": SimpleNamespace(PASSIVE="passive"),
     }
@@ -60,7 +61,6 @@ from custom_components.entr_ble.const import (
     CONF_SCAN_INTERVAL,
 )
 from custom_components.entr_ble.lock import EntrLock
-from custom_components.entr_ble.sensor import EntrStatusSensor
 
 
 class FakeClient:
@@ -459,7 +459,7 @@ class HacsTests(unittest.IsolatedAsyncioTestCase):
         entry = SimpleNamespace(data={CONF_ADDRESS: "AA:BB"}, runtime_data=device)
         entities = []
         await sensor.async_setup_entry(None, entry, entities.extend)
-        battery, volume = cast(list[EntrStatusSensor], entities)
+        battery, volume, rssi = entities
         with (
             patch.object(RestoreSensor, "async_added_to_hass", AsyncMock()),
             patch.object(
@@ -486,6 +486,18 @@ class HacsTests(unittest.IsolatedAsyncioTestCase):
             device.status = {"volume": "unknown (2)"}
             volume._update_state()
             self.assertEqual(volume.native_value, "low")
+        device.address = "AA:BB"
+        await rssi.async_update()
+        self.assertIsNone(rssi.native_value)
+        with patch.object(
+            bluetooth,
+            "async_last_service_info",
+            Mock(return_value=SimpleNamespace(rssi=-71)),
+        ):
+            await rssi.async_update()
+        self.assertEqual(rssi.native_value, -71)
+        self.assertTrue(rssi.should_poll)
+        self.assertFalse(rssi.entity_registry_enabled_default)
 
     async def test_lock_action_reads_back_state_and_keeps_session_battery(self):
         FakeClient.instances.clear()
