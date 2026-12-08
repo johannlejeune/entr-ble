@@ -12,6 +12,7 @@ CONF_AES_KEY = "aes_key"
 CONF_COMM_VERSION = "comm_version"
 CONF_ROLE = "role"
 CONF_LOCK_NAME = "lock_name"
+CONF_DETAILS = "details"
 
 # Options
 CONF_SCAN_INTERVAL = "scan_interval"

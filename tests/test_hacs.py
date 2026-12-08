@@ -57,6 +57,7 @@ from custom_components.entr_ble.button import EntrCommandButton
 from custom_components.entr_ble.const import (
     CONF_ADDRESS,
     CONF_AES_KEY,
+    CONF_DETAILS,
     CONF_ROLE,
     CONF_SCAN_INTERVAL,
 )
@@ -121,6 +122,14 @@ class FakeClient:
         self.calls.append("unlock")
         self.status = {**self.status, "locked": False}
 
+    async def get_lock_sn(self):
+        self.calls.append("serial")
+        return {"serial": "HAEU0000026085", "firmware_mode": 0}
+
+    async def get_device_info(self):
+        self.calls.append("firmware")
+        raise api.EntrProtocolError("no FOTA service")
+
     async def get_device_config_when_idle(self):
         self.calls.append("read")
         if isinstance(self.read_back, Exception):
@@ -159,7 +168,9 @@ def fake_device():
         tasks=tasks,
         async_create_background_task=lambda _hass, task, _name: tasks.append(task),
     )
-    return api.EntrDevice(cast(HomeAssistant, SimpleNamespace()), entry)
+    device = api.EntrDevice(cast(HomeAssistant, SimpleNamespace()), entry)
+    device._details_read = True
+    return device
 
 
 class HacsTests(unittest.IsolatedAsyncioTestCase):
@@ -561,6 +572,50 @@ class HacsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             [client.calls for client in FakeClient.instances],
             [["connect", "kdf", "disconnect"], ["connect", "kdf", "disconnect"]],
+        )
+
+    async def test_first_session_records_details_once_and_keeps_older_firmware(self):
+        FakeClient.instances.clear()
+        device = fake_device()
+        device._details_read = False
+        entry = cast(SimpleNamespace, device.entry)
+        entry.entry_id = "entry"
+        entry.data = {
+            **CREDENTIALS,
+            CONF_DETAILS: {"device_info": {"code_version": "B1", "model": "H1"}},
+        }
+
+        def update_entry(_entry, data):
+            entry.data = data
+
+        registry = Mock()
+        device.hass = cast(
+            HomeAssistant,
+            SimpleNamespace(config_entries=Mock(async_update_entry=update_entry)),
+        )
+        with (
+            fake_connection(),
+            patch.object(api.dr, "async_get", return_value=registry),
+        ):
+            await device.async_refresh()
+            await device.async_refresh()
+        self.assertEqual(
+            [client.calls for client in FakeClient.instances],
+            [
+                ["connect", "kdf", "serial", "firmware", "disconnect"],
+                ["connect", "kdf", "disconnect"],
+            ],
+        )
+        registry.async_get_or_create.assert_called_once()
+        info = registry.async_get_or_create.call_args.kwargs
+        self.assertEqual(
+            (
+                info["model"],
+                info["serial_number"],
+                info["sw_version"],
+                info["hw_version"],
+            ),
+            ("ENTR EURO", "HAEU0000026085", "B1", "H1"),
         )
 
     async def test_out_of_range_lock_keeps_values_and_refreshes_when_seen(self):
