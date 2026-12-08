@@ -6,6 +6,7 @@ from bleak.exc import BleakError
 from homeassistant.components import bluetooth
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
 from entr_ble import EntrProtocolError
@@ -16,10 +17,13 @@ from .const import (
     CONF_AES_KEY,
     CONF_APP_ID,
     CONF_BLE_EKEY,
+    CONF_COMM_VERSION,
+    CONF_DETAILS,
     CONF_KDF_ID,
     CONF_ROLE,
     CONF_USER_ID,
 )
+from .entity import device_fields
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,6 +52,7 @@ class EntrDevice:
         self._unsubscribers = []
         self._cancel_follow_up = None
         self._follow_up_generation = 0
+        self._details_read = False
 
     @property
     def address(self):
@@ -157,6 +162,8 @@ class EntrDevice:
                     self.locked = command == "lock"
                     self._notify_listeners()
                     await self._async_read_back(client)
+                if not self._details_read:
+                    await self._async_read_details(client)
             except connection.LockNotFoundError as err:
                 self._refresh_on_advertisement = True
                 self._record_failure(err)
@@ -188,6 +195,30 @@ class EntrDevice:
             )
             return
         self._apply_status(status)
+
+    async def _async_read_details(self, client):
+        self._details_read = True
+        details = dict(self.entry.data.get(CONF_DETAILS, {}))
+        try:
+            details["lock_sn"] = await client.get_lock_sn()
+        except _COMMUNICATION_ERRORS as err:
+            _LOGGER.debug(
+                "ENTR lock %s did not report its serial: %s", self.address, err
+            )
+            return
+        client.comm_version = self.credentials.get(CONF_COMM_VERSION, "")
+        try:
+            details["device_info"] = await client.get_device_info()
+        except _COMMUNICATION_ERRORS as err:
+            _LOGGER.debug(
+                "ENTR lock %s did not report its firmware: %s", self.address, err
+            )
+        self.hass.config_entries.async_update_entry(
+            self.entry, data={**self.entry.data, CONF_DETAILS: details}
+        )
+        dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id, **device_fields(self.entry)
+        )
 
     def _apply_status(self, status, update_lock=True):
         if status is None:
