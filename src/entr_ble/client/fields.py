@@ -140,7 +140,7 @@ def decode_status(
     decoded: StatusData = {
         "locked": not status & const.STATUS_BIT_UNLOCKED,
         "door_closed": not status & const.STATUS_BIT_DOOR_OPEN,
-        "muted": bool(status & const.STATUS_BIT_MUTED),
+        "muted": volume == const.VOLUME_MUTED,
         "volume": const.VOLUME_NAMES.get(volume, f"unknown ({volume})"),
         "auto_lock": not status & const.STATUS_BIT_AUTO_LOCK_OFF,
         "charging": bool(status & const.STATUS_BIT_CHARGING),
