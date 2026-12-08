@@ -119,5 +119,23 @@
         }
       }
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "auto_lock": {
+        "name": "Auto-lock"
+      }
+    },
+    "button": {
+      "lock": {
+        "name": "Lock"
+      },
+      "unlock": {
+        "name": "Unlock"
+      },
+      "sync": {
+        "name": "Sync"
+      }
+    }
   }
 }

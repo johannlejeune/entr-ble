@@ -119,5 +119,23 @@
         }
       }
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "auto_lock": {
+        "name": "Verrouillage automatique"
+      }
+    },
+    "button": {
+      "lock": {
+        "name": "Verrouiller"
+      },
+      "unlock": {
+        "name": "Déverrouiller"
+      },
+      "sync": {
+        "name": "Synchroniser"
+      }
+    }
   }
 }

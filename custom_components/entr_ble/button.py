@@ -10,7 +10,7 @@ class EntrCommandButton(EntrEntity, ButtonEntity):  # pyright: ignore[reportInco
     def __init__(self, entry, command):
         super().__init__(entry, f"{command}_button")
         self._command = command
-        self._attr_name = command.capitalize()
+        self._attr_translation_key = command
         if command == "sync":
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
 

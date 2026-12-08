@@ -313,8 +313,9 @@ class HacsTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(device.async_unlock.await_count, 2)
             await EntrCommandButton(entry, "sync").async_press()
             device.async_sync.assert_awaited_once()
-            self.assertEqual(EntrCommandButton(entry, "lock").name, "Lock")
-            self.assertEqual(EntrCommandButton(entry, "unlock").name, "Unlock")
+            self.assertEqual(
+                EntrCommandButton(entry, "unlock").translation_key, "unlock"
+            )
             self.assertEqual(
                 EntrCommandButton(entry, "sync").entity_category,
                 EntityCategory.DIAGNOSTIC,
@@ -718,7 +719,7 @@ class HacsTests(unittest.IsolatedAsyncioTestCase):
         )
         entry = SimpleNamespace(data={CONF_ADDRESS: "AA:BB"}, runtime_data=device)
         door = EntrStatusBinarySensor(
-            entry, "door", "Door", _door_open, BinarySensorDeviceClass.DOOR
+            entry, "door", _door_open, BinarySensorDeviceClass.DOOR
         )
         with (
             patch.object(RestoreEntity, "async_added_to_hass", AsyncMock()),
