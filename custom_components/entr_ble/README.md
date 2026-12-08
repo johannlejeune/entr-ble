@@ -60,10 +60,14 @@ Export does not connect to the lock or alter credentials. The integration stores
 | Lock | Standard lock/unlock actions and displayed lock state |
 | Battery sensor | Battery level from the latest successful BLE read |
 | Door sensor | Door open/closed as reported by the lock's door sensor |
-| Charging and Auto-lock sensors, under Diagnostics | Whether the battery is charging and whether auto-lock is enabled |
+| Charging sensor | Whether the battery is charging |
+| Auto-lock sensor | Whether auto-lock is enabled |
+| Volume sensor | The lock's sound level: high, medium, low or muted |
+| Code required sensor | Whether the lock asks for a code before unlocking; Home Assistant never sends such a code |
+| Signal strength sensor, disabled by default | RSSI of the lock's latest Bluetooth advertisement |
 | Lock button | Send a lock command regardless of displayed state |
 | Unlock button | Send an unlock command regardless of displayed state |
-| Sync button, under Diagnostics | Read the lock's reported state and battery |
+| Sync button | Read the lock's reported state and battery |
 
 The lock also supports Home Assistant's `lock.open` action, which sends `UNLOCK` even when its displayed state is already unlocked. Replace the example entity id with the one assigned in your installation:
 
