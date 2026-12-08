@@ -2,6 +2,28 @@
 
 The Python library, CLI, and Home Assistant integration share one version and release together. Release Please maintains this file; each release's notes also appear in its GitHub release.
 
+## [1.3.0](https://github.com/johannlejeune/entr-ble/compare/v1.2.0...v1.3.0) (2026-12-08)
+
+
+### Features
+
+* add a disabled-by-default signal strength sensor ([06d2e35](https://github.com/johannlejeune/entr-ble/commit/06d2e3551e5582a95aa15638b3aea8066fb874a5))
+* add config entry diagnostics ([74ffbc7](https://github.com/johannlejeune/entr-ble/commit/74ffbc7bdeab92b4dac32f06aafa0a2e67afdf85))
+* add volume and code-required diagnostic sensors ([69b6f80](https://github.com/johannlejeune/entr-ble/commit/69b6f809f540768ee30e1a713b132a41c28bb4d5))
+* show model, serial number and firmware on the device ([02db3f7](https://github.com/johannlejeune/entr-ble/commit/02db3f7503e74ba3f7e2dfd3cecf29369b718f07))
+* translate entity names ([aa6bbbb](https://github.com/johannlejeune/entr-ble/commit/aa6bbbb776e537390800c8b14352e258fb2e9c00))
+
+
+### Bug Fixes
+
+* report muted only for the muted volume level ([210fa87](https://github.com/johannlejeune/entr-ble/commit/210fa8768ac65b77e8265707a36cdc32f7c93c28))
+
+
+### Documentation
+
+* describe the new sensors ([41e8bb8](https://github.com/johannlejeune/entr-ble/commit/41e8bb85ae78205613cad4174e1174b2c37ef688))
+* install from the Home Assistant Marketplace ([#25](https://github.com/johannlejeune/entr-ble/issues/25)) ([675369d](https://github.com/johannlejeune/entr-ble/commit/675369d0309ae17ff30da97dd45b7f220c61eeea))
+
 ## [1.2.0](https://github.com/johannlejeune/entr-ble/compare/v1.1.0...v1.2.0) (2026-11-04)
 
 
