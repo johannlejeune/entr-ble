@@ -13,10 +13,10 @@ class EntrStatusBinarySensor(  # pyright: ignore[reportIncompatibleVariableOverr
 ):
     """A status flag reported by the lock, restored across restarts."""
 
-    def __init__(self, entry, key, name, read, device_class=None, category=None):
+    def __init__(self, entry, key, read, device_class=None, category=None):
         super().__init__(entry, key)
         self._read = read
-        self._attr_name = name
+        self._attr_translation_key = key
         self._attr_device_class = device_class
         self._attr_entity_category = category
         self._attr_is_on = None
@@ -41,12 +41,11 @@ async def async_setup_entry(_hass, entry, async_add_entities):
     async_add_entities(
         [
             EntrStatusBinarySensor(
-                entry, "door", "Door", _door_open, BinarySensorDeviceClass.DOOR
+                entry, "door", _door_open, BinarySensorDeviceClass.DOOR
             ),
             EntrStatusBinarySensor(
                 entry,
                 "charging",
-                "Charging",
                 lambda status: status["charging"],
                 BinarySensorDeviceClass.BATTERY_CHARGING,
                 EntityCategory.DIAGNOSTIC,
@@ -54,7 +53,6 @@ async def async_setup_entry(_hass, entry, async_add_entities):
             EntrStatusBinarySensor(
                 entry,
                 "auto_lock",
-                "Auto-lock",
                 lambda status: status["auto_lock"],
                 category=EntityCategory.DIAGNOSTIC,
             ),
