@@ -1,7 +1,16 @@
 from typing import override
 
-from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass
-from homeassistant.const import PERCENTAGE, EntityCategory
+from homeassistant.components import bluetooth
+from homeassistant.components.sensor import (
+    RestoreSensor,
+    SensorDeviceClass,
+    SensorEntity,
+)
+from homeassistant.const import (
+    PERCENTAGE,
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
+)
 
 from entr_ble.const import VOLUME_NAMES
 
@@ -33,6 +42,26 @@ class EntrStatusSensor(EntrEntity, RestoreSensor):  # pyright: ignore[reportInco
                 self._attr_native_value = value
 
 
+class EntrSignalStrength(EntrEntity, SensorEntity):  # pyright: ignore[reportIncompatibleVariableOverride]
+    _attr_should_poll = True
+    _attr_translation_key = "rssi"
+    _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
+    _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, entry):
+        super().__init__(entry, "rssi")
+
+    @override
+    def _set_state(self):
+        info = bluetooth.async_last_service_info(self.hass, self._device.address)
+        self._attr_native_value = info.rssi if info is not None else None
+
+    async def async_update(self):
+        self._refresh_attributes()
+
+
 def _is_battery(value):
     return isinstance(value, int)
 
@@ -61,5 +90,6 @@ async def async_setup_entry(_hass, entry, async_add_entities):
                 options=list(VOLUME_NAMES.values()),
                 entity_category=EntityCategory.DIAGNOSTIC,
             ),
+            EntrSignalStrength(entry),
         ]
     )
