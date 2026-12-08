@@ -30,7 +30,9 @@ class EntrStatusBinarySensor(  # pyright: ignore[reportIncompatibleVariableOverr
     @override
     def _set_state(self):
         if self._device.status is not None:
-            self._attr_is_on = self._read(self._device.status)
+            value = self._read(self._device.status)
+            if value is not None:
+                self._attr_is_on = value
 
 
 def _door_open(status):
@@ -54,6 +56,12 @@ async def async_setup_entry(_hass, entry, async_add_entities):
                 entry,
                 "auto_lock",
                 lambda status: status["auto_lock"],
+                category=EntityCategory.DIAGNOSTIC,
+            ),
+            EntrStatusBinarySensor(
+                entry,
+                "passcode_required",
+                lambda status: status.get("passcode_required"),
                 category=EntityCategory.DIAGNOSTIC,
             ),
         ]
